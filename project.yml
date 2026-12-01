@@ -10,6 +10,7 @@ targets:
     platform: iOS
     sources:
       - path: App
+      - path: Shared         # アプリとウィジェットで共通に使うもの
       - path: Web            # scripts/sync-web.sh が ar-clock から取り込む Web アプリ一式
         type: folder
         buildPhase: resources
@@ -23,6 +24,8 @@ targets:
         UIStatusBarHidden: true
         UIViewControllerBasedStatusBarAppearance: true
         UIRequiresFullScreen: true
+        UIBackgroundModes:
+          - audio            # 「Audio, AirPlay, and Picture in Picture」：アプリを離れても小窓（PiP）の時計を動かし続ける
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationLandscapeLeft
