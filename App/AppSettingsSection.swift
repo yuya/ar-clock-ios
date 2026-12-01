@@ -3,6 +3,7 @@ import SwiftUI
 /// 設定画面のいちばん下に出す、アプリだけの設定（小窓・傾き・目覚まし・ウィジェット）
 struct AppSettingsSection: View {
     @ObservedObject var pip: PiPClock
+    @ObservedObject var tilt: TiltBridge
 
     var body: some View {
         VStack(alignment: .leading, spacing: 26) {
@@ -16,6 +17,13 @@ struct AppSettingsSection: View {
                     }
                     AppNote(text: L10n.t("曇りガラスに指で書いた時刻が、ほかのアプリの上で動き続けます。",
                                          "The time, wiped into fogged glass, keeps ticking on top of other apps."))
+                }
+            }
+            if tilt.isAvailable {
+                AppGroup(title: L10n.t("傾き", "Tilt")) {
+                    AppToggle(title: L10n.t("傾けた方へ雫が流れる", "Drops run the way you tilt"), isOn: $tilt.enabled)
+                    AppNote(text: L10n.t("時計の見せ方が「ガラス」のとき、iPhone を傾けると曇りについた雫がその向きへ伝っていきます。平らに置くと止まります。",
+                                         "With the Glass clock, drops on the fog run whichever way you tilt your iPhone, and settle when it lies flat."))
                 }
             }
             AppGroup(title: L10n.t("ウィジェット", "Widget")) {

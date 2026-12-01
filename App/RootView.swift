@@ -4,6 +4,7 @@ import SwiftUI
 struct RootView: View {
     @StateObject private var bridge = WebBridge()
     @StateObject private var pip = PiPClock()
+    @StateObject private var tilt = TiltBridge()
     @State private var showSettings = false
 
     private var args: [String] { ProcessInfo.processInfo.arguments }
@@ -14,7 +15,7 @@ struct RootView: View {
             PiPHostView(pip: pip)
                 .ignoresSafeArea()
 
-            WebScreen(bridge: bridge, autostart: args.contains("-autostart"))
+            WebScreen(bridge: bridge, tilt: tilt, autostart: args.contains("-autostart"))
                 .ignoresSafeArea()
 
             if bridge.schema?.running == true {
@@ -28,7 +29,7 @@ struct RootView: View {
         }
         .background(Color.black)
         .sheet(isPresented: $showSettings, onDismiss: { bridge.wake() }) {
-            SettingsView(bridge: bridge, pip: pip)
+            SettingsView(bridge: bridge, pip: pip, tilt: tilt)
         }
         .onAppear {
             let b = bridge

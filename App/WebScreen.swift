@@ -4,6 +4,7 @@ import WebKit
 /// Web アプリ（ar-clock）をそのまま全画面で動かす入れ物
 struct WebScreen: UIViewRepresentable {
     let bridge: WebBridge
+    let tilt: TiltBridge
     var autostart = false
 
     func makeCoordinator() -> Coordinator { Coordinator(bridge: bridge, autostart: autostart) }
@@ -24,10 +25,15 @@ struct WebScreen: UIViewRepresentable {
         config.userContentController.addUserScript(
             WKUserScript(source: LocationBridge.script, injectionTime: .atDocumentStart, forMainFrameOnly: true)
         )
+        config.userContentController.addUserScript(
+            WKUserScript(source: TiltBridge.script, injectionTime: .atDocumentStart, forMainFrameOnly: true)
+        )
 
         let view = WKWebView(frame: .zero, configuration: config)
         location.webView = view
         bridge.webView = view
+        tilt.webView = view
+        tilt.start()
         view.uiDelegate = context.coordinator
         view.navigationDelegate = context.coordinator
         view.isOpaque = false

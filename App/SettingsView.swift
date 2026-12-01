@@ -4,6 +4,7 @@ import SwiftUI
 struct SettingsView: View {
     @ObservedObject var bridge: WebBridge
     @ObservedObject var pip: PiPClock
+    @ObservedObject var tilt: TiltBridge
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -14,7 +15,7 @@ struct SettingsView: View {
                         GroupView(group: group, bridge: bridge)
                     }
                     // ここから下はアプリだけの設定（Web にはない）
-                    AppSettingsSection(pip: pip)
+                    AppSettingsSection(pip: pip, tilt: tilt)
                 }
                 .padding(.horizontal, 20)
                 .padding(.vertical, 16)
