@@ -3,6 +3,7 @@ Web/
 build/
 *.xcodeproj
 Support/Info.plist
+Support/Widget-Info.plist
 DerivedData/
 .DS_Store
 Generated/

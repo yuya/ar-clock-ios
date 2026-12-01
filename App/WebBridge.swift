@@ -5,6 +5,7 @@ import WebKit
 struct Schema: Decodable {
     let running: Bool
     let camera: String?          // user / environment（カメラを映していないときは nil）
+    let lang: String?            // ja / en（アプリ側の文言もこれに合わせる）
     let title: String
     let close: String
     let groups: [Group]
@@ -59,6 +60,7 @@ final class WebBridge: NSObject, ObservableObject, WKScriptMessageHandler {
         }
         guard let text = message.body as? String, let data = text.data(using: .utf8) else { return }
         if let decoded = try? JSONDecoder().decode(Schema.self, from: data) {
+            if let lang = decoded.lang, lang != L10n.lang { L10n.lang = lang }
             schema = decoded
         }
     }

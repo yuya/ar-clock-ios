@@ -19,6 +19,11 @@ ar-clock-ios
 - **App/AppSchemeHandler.swift** … 同梱した Web を `arclock://app/…` として配る（動画の途中読みに対応）
 - **App/LocationBridge.swift** … Web 側の現在地取得を、アプリの位置情報に差し替える
 - **App/ARClockApp.swift** … 消音スイッチでも鳴るようにし、画面を消さない
+- **App/PiPClock.swift** … 小窓（PiP）の時計。Web の画面を数秒ごとに撮り、曇りガラスに時刻を拭き取ったコマをアプリ側で描いて流す
+- **App/TiltBridge.swift** … 端末の傾きを Web の雫に伝える（ガラスの雫が傾けた方へ流れる）
+- **App/DefogAlarm.swift** … 曇りが晴れていく目覚まし（夜は曇り、起きる30分前から晴れ、時刻に鈴の音と通知）
+- **Widget/** … ホーム画面とスタンバイの、曇りガラスの時計（WidgetKit）
+- **scripts/patch-web.py** … 取り込んだ Web に、アプリだけで使う差し込み口（雫の向きを変える1行）を足す。Web のリポジトリは変えない
 
 ## ビルド
 

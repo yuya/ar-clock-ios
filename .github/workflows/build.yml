@@ -2,6 +2,7 @@ name: Build
 on:
   push:
     branches: [main]
+  pull_request:               # プルリクエストではビルドと画面撮影だけ（ci-shots / ci-shaders ブランチは書き換えない）
   workflow_dispatch:
     inputs:
       web_ref:
@@ -58,9 +59,18 @@ jobs:
           xcrun simctl terminate "$UDID" com.yuya.arclock
           xcrun simctl launch "$UDID" com.yuya.arclock -autostart -openSettings
           sleep 13; xcrun simctl io "$UDID" screenshot shots/05-settings.png
+          xcrun simctl terminate "$UDID" com.yuya.arclock
+          xcrun simctl launch "$UDID" com.yuya.arclock -autostart -previewFog
+          sleep 9; xcrun simctl io "$UDID" screenshot shots/06-alarm-fog.png
           for f in shots/*.png; do sips -Z 1000 "$f" >/dev/null; done
-      - name: 撮った画面を ci-shots ブランチに置く
+      - uses: actions/upload-artifact@v4
         if: always()
+        with:
+          name: screens
+          path: shots
+          if-no-files-found: ignore
+      - name: 撮った画面を ci-shots ブランチに置く
+        if: always() && github.event_name != 'pull_request'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -86,7 +96,7 @@ jobs:
           name: metal-shaders
           path: Generated/Shaders
       - name: 変換結果を ci-shaders ブランチに置く
-        if: always()
+        if: always() && github.event_name != 'pull_request'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
