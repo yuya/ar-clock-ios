@@ -4,6 +4,11 @@ options:
   bundleIdPrefix: com.yuya
   deploymentTarget:
     iOS: "16.0"
+settings:
+  base:
+    MARKETING_VERSION: "0.1.0"       # アプリとウィジェットで同じ版にそろえる（ずれると審査に出せない）
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.9"
 targets:
   ARClock:
     type: application
@@ -38,12 +43,32 @@ targets:
         NSCameraUsageDescription: 目の前の景色にフィルタをかけて表示するためにカメラを使います。映像は端末の外へ送りません。
         NSLocationWhenInUseUsageDescription: 画面に都道府県名（海外では国名）を表示するために現在地を使います。
         ITSAppUsesNonExemptEncryption: false
+    dependencies:
+      - target: ARClockWidget     # ウィジェット（アプリに同梱する）
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.yuya.arclock
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        MARKETING_VERSION: "0.1.0"
-        CURRENT_PROJECT_VERSION: "1"
-        SWIFT_VERSION: "5.9"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        GENERATE_INFOPLIST_FILE: NO
+
+  ARClockWidget:
+    # ホーム画面とスタンバイの、曇りガラスの時計
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Widget
+      - path: Shared
+    info:
+      path: Support/Widget-Info.plist
+      properties:
+        CFBundleDisplayName: AR CLOCK
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.yuya.arclock.widget
         TARGETED_DEVICE_FAMILY: "1,2"
         GENERATE_INFOPLIST_FILE: NO

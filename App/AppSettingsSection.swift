@@ -18,6 +18,10 @@ struct AppSettingsSection: View {
                                          "The time, wiped into fogged glass, keeps ticking on top of other apps."))
                 }
             }
+            AppGroup(title: L10n.t("ウィジェット", "Widget")) {
+                AppNote(text: L10n.t("ホーム画面を長押しして「＋」から「AR CLOCK」を選ぶと、曇りガラスの時計を置けます。充電中の iPhone を横向きに置くと、スタンバイで置き時計になります。",
+                                     "Touch and hold the Home Screen, tap +, and pick AR CLOCK to add the fogged glass clock. Charge your iPhone on its side and it becomes a bedside clock in StandBy."))
+            }
         }
     }
 }
