@@ -5,6 +5,7 @@ struct SettingsView: View {
     @ObservedObject var bridge: WebBridge
     @ObservedObject var pip: PiPClock
     @ObservedObject var tilt: TiltBridge
+    @ObservedObject var alarm: DefogAlarm
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -15,7 +16,7 @@ struct SettingsView: View {
                         GroupView(group: group, bridge: bridge)
                     }
                     // ここから下はアプリだけの設定（Web にはない）
-                    AppSettingsSection(pip: pip, tilt: tilt)
+                    AppSettingsSection(pip: pip, tilt: tilt, alarm: alarm)
                 }
                 .padding(.horizontal, 20)
                 .padding(.vertical, 16)

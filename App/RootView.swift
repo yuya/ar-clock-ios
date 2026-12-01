@@ -5,6 +5,7 @@ struct RootView: View {
     @StateObject private var bridge = WebBridge()
     @StateObject private var pip = PiPClock()
     @StateObject private var tilt = TiltBridge()
+    @StateObject private var alarm = DefogAlarm()
     @State private var showSettings = false
 
     private var args: [String] { ProcessInfo.processInfo.arguments }
@@ -18,6 +19,9 @@ struct RootView: View {
             WebScreen(bridge: bridge, tilt: tilt, autostart: args.contains("-autostart"))
                 .ignoresSafeArea()
 
+            // 目覚ましの曇り（起きる時刻に向けて晴れていく）
+            AlarmFogView(alarm: alarm)
+
             if bridge.schema?.running == true {
                 GearButton(
                     label: bridge.schema?.title ?? "Settings",
@@ -26,10 +30,13 @@ struct RootView: View {
                     onTouch: { bridge.wake() }
                 )
             }
+
+            AlarmRingingView(alarm: alarm)
         }
+        .animation(.easeOut(duration: 0.3), value: alarm.ringing)
         .background(Color.black)
         .sheet(isPresented: $showSettings, onDismiss: { bridge.wake() }) {
-            SettingsView(bridge: bridge, pip: pip, tilt: tilt)
+            SettingsView(bridge: bridge, pip: pip, tilt: tilt, alarm: alarm)
         }
         .onAppear {
             let b = bridge

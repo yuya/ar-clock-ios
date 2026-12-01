@@ -4,6 +4,7 @@ import SwiftUI
 struct AppSettingsSection: View {
     @ObservedObject var pip: PiPClock
     @ObservedObject var tilt: TiltBridge
+    @ObservedObject var alarm: DefogAlarm
 
     var body: some View {
         VStack(alignment: .leading, spacing: 26) {
@@ -25,6 +26,26 @@ struct AppSettingsSection: View {
                     AppNote(text: L10n.t("時計の見せ方が「ガラス」のとき、iPhone を傾けると曇りについた雫がその向きへ伝っていきます。平らに置くと止まります。",
                                          "With the Glass clock, drops on the fog run whichever way you tilt your iPhone, and settle when it lies flat."))
                 }
+            }
+            AppGroup(title: L10n.t("目覚まし", "Alarm")) {
+                AppToggle(title: L10n.t("曇りが晴れていく目覚まし", "Wake up as the fog clears"), isOn: $alarm.enabled)
+                if alarm.enabled {
+                    DatePicker(L10n.t("起きる時刻", "Wake up at"), selection: $alarm.time, displayedComponents: .hourAndMinute)
+                        .font(.subheadline.weight(.semibold))
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 6)
+                        .background(Color.white.opacity(0.08))
+                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    if alarm.notificationsDenied {
+                        AppNote(text: L10n.t("通知が許可されていないので、アプリを閉じていると知らせられません。",
+                                             "Notifications are off, so the alarm can only ring while the app is open."))
+                        AppButton(title: L10n.t("通知を許可する（設定を開く）", "Allow notifications in Settings")) {
+                            if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+                        }
+                    }
+                }
+                AppNote(text: L10n.t("起きる6時間前からガラスが曇り、30分前からゆっくり晴れていきます。時刻になると、ガラスの鈴の音と通知で知らせます。夜はアプリを開いたまま充電しておくのがおすすめです。消音モードでは通知の音は鳴りません（アプリを開いていれば鳴ります）。",
+                                     "The glass fogs up 6 hours before, then slowly clears over the last 30 minutes. At the time, a glass chime and a notification wake you. Leave the app open on the charger overnight. In silent mode the notification makes no sound, but the app still rings while it is open."))
             }
             AppGroup(title: L10n.t("ウィジェット", "Widget")) {
                 AppNote(text: L10n.t("ホーム画面を長押しして「＋」から「AR CLOCK」を選ぶと、曇りガラスの時計を置けます。充電中の iPhone を横向きに置くと、スタンバイで置き時計になります。",
