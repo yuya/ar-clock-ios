@@ -37,7 +37,9 @@ struct WebScreen: UIViewRepresentable {
         view.scrollView.isScrollEnabled = false
         view.scrollView.contentInsetAdjustmentBehavior = .never
         view.allowsLinkPreview = false
-        if #available(iOS 16.4, *) { view.isInspectable = true }   // Mac の Safari からデバッグできるようにする
+        #if DEBUG
+        if #available(iOS 16.4, *) { view.isInspectable = true }   // Mac の Safari からデバッグできるようにする（開発用ビルドだけ）
+        #endif
         view.load(URLRequest(url: AppSchemeHandler.start))
         return view
     }
