@@ -3,6 +3,9 @@ import SwiftUI
 /// 設定画面。中身は Web 側の一覧（Schema）をそのまま描くだけなので、Web に設定を足せばここにも出る
 struct SettingsView: View {
     @ObservedObject var bridge: WebBridge
+    @ObservedObject var pip: PiPClock
+    @ObservedObject var tilt: TiltBridge
+    @ObservedObject var alarm: DefogAlarm
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -12,6 +15,8 @@ struct SettingsView: View {
                     ForEach(Array((bridge.schema?.groups ?? []).enumerated()), id: \.offset) { _, group in
                         GroupView(group: group, bridge: bridge)
                     }
+                    // ここから下はアプリだけの設定（Web にはない）
+                    AppSettingsSection(pip: pip, tilt: tilt, alarm: alarm)
                 }
                 .padding(.horizontal, 20)
                 .padding(.vertical, 16)
