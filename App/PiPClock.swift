@@ -181,7 +181,7 @@ final class PiPClock: NSObject, ObservableObject {
         UIGraphicsPushContext(ctx)
         defer { UIGraphicsPopContext() }
         let rect = CGRect(origin: .zero, size: size)
-        let acc = Self.accent(hour: Calendar.current.component(.hour, from: Date()))
+        let acc = PanelStyle.uiColor(hour: Calendar.current.component(.hour, from: Date()))
 
         // 前のパネルを全面に、その上へ新しいパネルを差し込む（Web と同じ動き：cubic-bezier(.7,0,.2,1)）
         let e = CGFloat(Self.ease(p))
@@ -223,18 +223,8 @@ final class PiPClock: NSObject, ObservableObject {
         ctx.restoreGState()
     }
 
-    /// Web と同じ時間帯の色（ar-clock の ACC。0〜23時）
-    private static let accents: [UInt32] = [0x2a1fb0, 0x2a1fb0, 0x2a1fb0, 0x2a1fb0, 0x0b7fd0, 0x0b7fd0, 0x00a3a0, 0x00a95f, 0x00a95f, 0x8fb400, 0x8fb400, 0xe0a800,
-                                            0xe0a800, 0xf28c00, 0xf28c00, 0xee5a00, 0xe60012, 0xe60012, 0xe4007f, 0xe4007f, 0x8a2be2, 0x8a2be2, 0x4b2bd0, 0x4b2bd0]
-    private static func accent(hour: Int) -> UIColor {
-        let v = accents[max(0, min(23, hour))]
-        return UIColor(red: CGFloat((v >> 16) & 255) / 255, green: CGFloat((v >> 8) & 255) / 255, blue: CGFloat(v & 255) / 255, alpha: 1)
-    }
-
-    /// 時刻の字（Web のパネルの Archivo 800 に近い、太いゴシック。数字は等幅）
-    private static func clockFont(size: CGFloat) -> UIFont {
-        UIFont.monospacedDigitSystemFont(ofSize: size, weight: .heavy)
-    }
+    /// 時刻の字：Web のパネルと同じ Archivo 800（数字は等幅）
+    private static func clockFont(size: CGFloat) -> UIFont { PanelStyle.uiFont(size: size) }
 
     private static func sampleBuffer(from pixelBuffer: CVPixelBuffer) -> CMSampleBuffer? {
         var format: CMVideoFormatDescription?

@@ -40,6 +40,7 @@ targets:
       path: Support/Info.plist
       properties:
         CFBundleDisplayName: AR CLOCK
+        UIAppFonts: [Archivo-ExtraBold.ttf]   # Web の時計と同じ字（小窓・ウィジェット）
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         UILaunchScreen: {}
@@ -81,6 +82,7 @@ targets:
       path: Support/Widget-Info.plist
       properties:
         CFBundleDisplayName: AR CLOCK
+        UIAppFonts: [Archivo-ExtraBold.ttf]   # Web の時計と同じ字（小窓・ウィジェット）
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         NSExtension:

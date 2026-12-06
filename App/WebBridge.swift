@@ -42,6 +42,9 @@ final class WebBridge: NSObject, ObservableObject, WKScriptMessageHandler {
     static let name = "arclock"
     static let hapticName = "haptic"
     static let uiName = "ui"
+    static let appSetName = "appset"
+    /// 設定パネルの「アプリ」タブで押された・変えられた（AppSettingsBridge が受け取る）
+    var onAppSet: ((String, Any?) -> Void)?
 
     @Published var schema: Schema?
     /// しばらく触れていないので設定ボタンを薄くする
@@ -52,6 +55,10 @@ final class WebBridge: NSObject, ObservableObject, WKScriptMessageHandler {
         if message.name == WebBridge.uiName {
             let m = message.body as? String ?? ""
             if m == "dim" { dimmed = true } else if m == "wake" { dimmed = false }
+            return
+        }
+        if message.name == WebBridge.appSetName {
+            if let body = message.body as? [String: Any], let id = body["id"] as? String { onAppSet?(id, body["value"]) }
             return
         }
         if message.name == WebBridge.hapticName {
