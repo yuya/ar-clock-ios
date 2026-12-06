@@ -9,6 +9,8 @@ settings:
     MARKETING_VERSION: "0.1.0"       # アプリとウィジェットで同じ版にそろえる（ずれると審査に出せない）
     CURRENT_PROJECT_VERSION: "1"
     SWIFT_VERSION: "5.9"
+    DEVELOPMENT_TEAM: LT8Z29NSK3      # 署名のチーム（Xcode で毎回選ばなくていいように）
+    CODE_SIGN_STYLE: Automatic
 targets:
   ARClock:
     type: application
