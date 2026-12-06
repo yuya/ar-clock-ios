@@ -54,7 +54,7 @@ final class PiPClock: NSObject, ObservableObject {
     private static let slideTime = 0.42   // Web のパネルが差し込む時間
 
     override init() {
-        auto = UserDefaults.standard.object(forKey: PiPClock.autoKey) as? Bool ?? true
+        auto = UserDefaults.standard.object(forKey: PiPClock.autoKey) as? Bool ?? false   // 初めは切っておき、設定の「アプリ」タブで自分で入れてもらう
         super.init()
         layer.videoGravity = .resizeAspect
         layer.backgroundColor = UIColor.black.cgColor
