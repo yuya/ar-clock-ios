@@ -44,6 +44,12 @@ xcodegen generate          # ARClock.xcodeproj を作る
 open ARClock.xcodeproj
 ```
 
+2回目からは、これ1つで「pull → Web の取り込み → プロジェクト生成」までやります（`--open` で Xcode も開く）：
+
+```sh
+scripts/update.sh --open
+```
+
 ### ar-clock の更新と同時にビルドしたいとき（任意）
 
 ar-clock 側に、push のたびにこのリポジトリへ合図を送るワークフローを置きます。別リポジトリを動かすには個人アクセストークンが必要なので、未設定です。設定しなくても1日1回は最新で作り直されます。
