@@ -11,6 +11,21 @@ settings:
     SWIFT_VERSION: "5.9"
     DEVELOPMENT_TEAM: LT8Z29NSK3      # 署名のチーム（Xcode で毎回選ばなくていいように）
     CODE_SIGN_STYLE: Automatic
+schemes:                     # Xcode 上部の「スキーム」。生成のたびに消えないようにここで決めておく
+  ARClock:
+    build:
+      targets:
+        ARClock: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+    profile:
+      config: Release
+    analyze:
+      config: Debug
+    archive:
+      config: Release
 targets:
   ARClock:
     type: application
