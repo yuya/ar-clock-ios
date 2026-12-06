@@ -8,7 +8,7 @@ import WebKit
 ///
 /// iPhone の PiP は動画しか小窓にできず、WebView をそのまま縮めることはできない。また、アプリを離れると Web は止まる。
 /// そこで小窓には、Web の「パネル」と同じ時計をアプリ側で描いて流す（背景の景色を使わないので、離れても見た目が変わらない）
-/// ・色は Web と同じ「時間帯の色」。毎秒、色地に白い字 ⇄ 白地に色の字 のパネルが左から差し込んで入れ替わる
+/// ・色は Web と同じ「時間帯の色」。毎秒、色地に白い字 ⇄ 白地に色の字 のパネルが、Web と同じく左右上下から順に差し込む
 /// ・描いたコマを AVSampleBufferDisplayLayer に流し、それを PiP の中身にする
 final class PiPClock: NSObject, ObservableObject {
     /// いま小窓が出ているか
@@ -42,6 +42,9 @@ final class PiPClock: NSObject, ObservableObject {
     private var changedAt = Date.distantPast
     private var inv = false          // いまのパネルが「白地に色の字」か
     private var animating = false
+    // 差し込む向き：Web と同じく、横（左・右）と縦（上・下）を交互に、同じ向きが続かないように回す
+    private var horiz = Bool.random(), hs = Bool.random(), vs = Bool.random()
+    private var side: Character = "l"
     private let formatter: DateFormatter = {   // Web のパネルと同じ「09 41 07」
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
@@ -131,6 +134,8 @@ final class PiPClock: NSObject, ObservableObject {
             prevText = lastText.isEmpty ? text : lastText
             lastText = text
             inv.toggle()
+            horiz.toggle()
+            if horiz { hs.toggle(); side = hs ? "r" : "l" } else { vs.toggle(); side = vs ? "b" : "t" }
             changedAt = now
             animating = true
         }
@@ -178,12 +183,28 @@ final class PiPClock: NSObject, ObservableObject {
         let rect = CGRect(origin: .zero, size: size)
         let acc = Self.accent(hour: Calendar.current.component(.hour, from: Date()))
 
-        // 前のパネルを全面に、その上へ新しいパネルを左から差し込む（Web と同じ、最初速く最後ゆっくり）
-        let e = 1 - pow(1 - p, 3)
+        // 前のパネルを全面に、その上へ新しいパネルを差し込む（Web と同じ動き：cubic-bezier(.7,0,.2,1)）
+        let e = CGFloat(Self.ease(p))
         drawPanel(text: prev, inv: !inv, acc: acc, in: ctx, rect: rect, clip: rect)
-        let cw = (size.width * CGFloat(e)).rounded()
-        if cw > 0 { drawPanel(text: text, inv: inv, acc: acc, in: ctx, rect: rect, clip: CGRect(x: 0, y: 0, width: cw, height: size.height)) }
+        let cw = (size.width * e).rounded(), ch = (size.height * e).rounded()
+        let reveal: CGRect
+        switch side {
+        case "r": reveal = CGRect(x: size.width - cw, y: 0, width: cw, height: size.height)   // 右から
+        case "t": reveal = CGRect(x: 0, y: 0, width: size.width, height: ch)                  // 上から
+        case "b": reveal = CGRect(x: 0, y: size.height - ch, width: size.width, height: ch)   // 下から
+        default:  reveal = CGRect(x: 0, y: 0, width: cw, height: size.height)                 // 左から
+        }
+        if reveal.width > 0 && reveal.height > 0 { drawPanel(text: text, inv: inv, acc: acc, in: ctx, rect: rect, clip: reveal) }
         return pb
+    }
+
+    /// Web の EASE と同じ cubic-bezier(.7,0,.2,1)：x から y を求める（二分探索）
+    private static func ease(_ x: Double) -> Double {
+        let x1 = 0.7, y1 = 0.0, x2 = 0.2, y2 = 1.0
+        func b(_ t: Double, _ a: Double, _ c: Double) -> Double { 3 * a * t * (1 - t) * (1 - t) + 3 * c * t * t * (1 - t) + t * t * t }
+        var lo = 0.0, hi = 1.0, t = x
+        for _ in 0..<24 { t = (lo + hi) / 2; if b(t, x1, x2) < x { lo = t } else { hi = t } }
+        return b(t, y1, y2)
     }
 
     /// パネル1枚：色地に白い字（inv なら白地に色の字）
