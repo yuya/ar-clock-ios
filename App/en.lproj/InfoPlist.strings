@@ -1,3 +1,4 @@
 /* 端末の言語が英語（日本語以外）のときの許可の説明 */
 "NSCameraUsageDescription" = "The camera is used to show the scene in front of you with a filter. Video never leaves your device.";
 "NSLocationWhenInUseUsageDescription" = "Your location is used to show your prefecture (or your country outside Japan) on screen.";
+"NSPhotoLibraryAddUsageDescription" = "Used to save your short clips to Photos.";

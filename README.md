@@ -19,7 +19,8 @@ ar-clock-ios
 - **App/AppSchemeHandler.swift** … 同梱した Web を `arclock://app/…` として配る（動画の途中読みに対応）
 - **App/LocationBridge.swift** … Web 側の現在地取得を、アプリの位置情報に差し替える
 - **App/ARClockApp.swift** … 消音スイッチでも鳴るようにし、画面を消さない
-- **App/PiPClock.swift** … 小窓（PiP）の時計。Web の画面を数秒ごとに撮り、曇りガラスに時刻を拭き取ったコマをアプリ側で描いて流す
+- **App/PiPClock.swift** … 小窓（PiP）の時計。Web の「パネル」と同じ時計（時間帯の色、毎秒パネルが左から差し込む）をアプリ側で描いて流す
+- **App/ClipSaver.swift** … ショートクリップの保存。Web から受け取ったクリップを一時ファイルにして共有シートを出す（「ビデオを保存」で写真へ）
 - **App/TiltBridge.swift** … 端末の傾きを Web の雫に伝える（ガラスの雫が傾けた方へ流れる）
 - **App/DefogAlarm.swift** … 曇りが晴れていく目覚まし（夜は曇り、起きる30分前から晴れ、時刻に鈴の音と通知）
 - **Widget/** … ホーム画面とスタンバイの、曇りガラスの時計（WidgetKit）

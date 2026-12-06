@@ -22,6 +22,7 @@ struct WebScreen: UIViewRepresentable {
         config.userContentController.add(bridge, name: WebBridge.name)
         config.userContentController.add(bridge, name: WebBridge.hapticName)
         config.userContentController.add(bridge, name: WebBridge.uiName)
+        config.userContentController.add(context.coordinator.clip, name: ClipSaver.name)   // ショートクリップを共有シートで保存
         config.userContentController.addUserScript(
             WKUserScript(source: LocationBridge.script, injectionTime: .atDocumentStart, forMainFrameOnly: true)
         )
@@ -54,6 +55,7 @@ struct WebScreen: UIViewRepresentable {
 
     final class Coordinator: NSObject, WKUIDelegate, WKNavigationDelegate {
         let location = LocationBridge()
+        let clip = ClipSaver()
         let bridge: WebBridge
         let autostart: Bool
 

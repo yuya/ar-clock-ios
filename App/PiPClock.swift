@@ -1,5 +1,4 @@
 import AVKit
-import CoreImage
 import CoreText
 import SwiftUI
 import UIKit
@@ -7,11 +6,10 @@ import WebKit
 
 /// 小窓（ピクチャ・イン・ピクチャ）の時計。
 ///
-/// iPhone の PiP は動画しか小窓にできず、WebView をそのまま縮めることはできない。そこで
-/// ・アプリを開いている間、Web の画面を数秒ごとに撮っておく
-/// ・その写真を曇りガラス（ぼかし＋白い曇り）にして、時刻の字の形だけ拭き取ったコマをアプリ側で描く
+/// iPhone の PiP は動画しか小窓にできず、WebView をそのまま縮めることはできない。また、アプリを離れると Web は止まる。
+/// そこで小窓には、Web の「パネル」と同じ時計をアプリ側で描いて流す（背景の景色を使わないので、離れても見た目が変わらない）
+/// ・色は Web と同じ「時間帯の色」。毎秒、色地に白い字 ⇄ 白地に色の字 のパネルが左から差し込んで入れ替わる
 /// ・描いたコマを AVSampleBufferDisplayLayer に流し、それを PiP の中身にする
-/// アプリを離れると Web は止まるが、コマはアプリ側で描くので、小窓の時計は秒まで進み続ける
 final class PiPClock: NSObject, ObservableObject {
     /// いま小窓が出ているか
     @Published private(set) var isActive = false
@@ -30,7 +28,7 @@ final class PiPClock: NSObject, ObservableObject {
 
     /// 画面に置く（見えない位置でよい）コマの出口
     let layer = AVSampleBufferDisplayLayer()
-    /// Web の画面を撮るための WebView（RootView から渡す）
+    /// Web の WebView（RootView から渡す。いまは使わないが、呼び出し側との取り決めとして残す）
     var webView: () -> WKWebView? = { nil }
 
     private static let autoKey = "pipAuto"
@@ -40,18 +38,17 @@ final class PiPClock: NSObject, ObservableObject {
     private var timer: Timer?
     private var pendingStart = false
     private var lastText = ""
-    private var lastSnapshot = Date.distantPast
-    private var sharp: CGImage?     // 撮った Web の画面（拭いた字の中に見える景色）
-    private var frosted: CGImage?   // それをぼかしたもの（曇りの向こうの景色）
-    private var backgroundChanged = true
-    private let ci = CIContext(options: [.cacheIntermediates: false])
-    private let formatter: DateFormatter = {
+    private var prevText = ""
+    private var changedAt = Date.distantPast
+    private var inv = false          // いまのパネルが「白地に色の字」か
+    private var animating = false
+    private let formatter: DateFormatter = {   // Web のパネルと同じ「09 41 07」
         let f = DateFormatter()
-        // 端末の 12 / 24 時間表示に合わせる。午前・午後は小窓では省く
-        let pattern = DateFormatter.dateFormat(fromTemplate: "jmmss", options: 0, locale: .current) ?? "HH:mm:ss"
-        f.dateFormat = pattern.replacingOccurrences(of: "a", with: "").trimmingCharacters(in: .whitespaces)
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "HH mm ss"
         return f
     }()
+    private static let slideTime = 0.42   // Web のパネルが差し込む時間
 
     override init() {
         auto = UserDefaults.standard.object(forKey: PiPClock.autoKey) as? Bool ?? true
@@ -104,7 +101,7 @@ final class PiPClock: NSObject, ObservableObject {
     private func updatePump() {
         let needed = controller != nil && (auto || isActive || pendingStart)
         if needed, timer == nil {
-            let t = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in self?.tick() }
+            let t = Timer(timeInterval: 1.0 / 20, repeats: true) { [weak self] _ in self?.tick() }
             RunLoop.main.add(t, forMode: .common)
             timer = t
             tick()
@@ -115,27 +112,10 @@ final class PiPClock: NSObject, ObservableObject {
     }
 
     private func tick() {
-        if UIApplication.shared.applicationState == .active, Date().timeIntervalSince(lastSnapshot) > 4 {
-            snapshot()
-        }
         enqueueFrame(force: false)
     }
 
-    /// Web の画面を撮る（WebGL の描画も入る。撮れなければ時間帯の色で代わりにする）
-    private func snapshot() {
-        guard let web = webView(), web.window != nil else { return }
-        lastSnapshot = Date()
-        let config = WKSnapshotConfiguration()
-        config.snapshotWidth = NSNumber(value: Double(PiPClock.size.width))
-        web.takeSnapshot(with: config) { [weak self] image, _ in
-            guard let self, let cg = image?.cgImage else { return }
-            self.setBackground(cg)
-        }
-    }
-
     @objc private func willResignActive() {
-        // 離れる直前の景色を小窓の背景にする（間に合わなければ前に撮ったもの）
-        snapshot()
         enqueueFrame(force: true)
     }
 
@@ -144,26 +124,20 @@ final class PiPClock: NSObject, ObservableObject {
         if isActive { stop() }
     }
 
-    private func setBackground(_ image: CGImage) {
-        let size = PiPClock.size
-        let fill = UIGraphicsImageRenderer(size: size, format: Self.rendererFormat).image { _ in
-            UIImage(cgImage: image).draw(in: Self.aspectFill(CGSize(width: image.width, height: image.height), in: size))
-        }
-        guard let crisp = fill.cgImage else { return }
-        let input = CIImage(cgImage: crisp)
-        let blurred = input.clampedToExtent().applyingGaussianBlur(sigma: 9).cropped(to: input.extent)
-        sharp = crisp
-        frosted = ci.createCGImage(blurred, from: input.extent)
-        backgroundChanged = true
-        enqueueFrame(force: true)
-    }
-
     private func enqueueFrame(force: Bool) {
-        let text = formatter.string(from: Date())
-        guard force || text != lastText || backgroundChanged else { return }
-        lastText = text
-        backgroundChanged = false
-        guard let buffer = render(text: text), let sample = Self.sampleBuffer(from: buffer) else { return }
+        let now = Date()
+        let text = formatter.string(from: now)
+        if text != lastText {   // 秒が変わった：新しいパネルが差し込む
+            prevText = lastText.isEmpty ? text : lastText
+            lastText = text
+            inv.toggle()
+            changedAt = now
+            animating = true
+        }
+        let p = min(1, now.timeIntervalSince(changedAt) / Self.slideTime)
+        guard force || animating else { return }
+        if p >= 1 { animating = false }
+        guard let buffer = render(text: text, prev: prevText, progress: p), let sample = Self.sampleBuffer(from: buffer) else { return }
         if layer.status == .failed { layer.flush() }
         layer.enqueue(sample)
     }
@@ -177,7 +151,7 @@ final class PiPClock: NSObject, ObservableObject {
         return f
     }()
 
-    private func render(text: String) -> CVPixelBuffer? {
+    private func render(text: String, prev: String, progress p: Double) -> CVPixelBuffer? {
         let size = PiPClock.size
         let w = Int(size.width), h = Int(size.height)
         var pb: CVPixelBuffer?
@@ -202,94 +176,43 @@ final class PiPClock: NSObject, ObservableObject {
         UIGraphicsPushContext(ctx)
         defer { UIGraphicsPopContext() }
         let rect = CGRect(origin: .zero, size: size)
+        let acc = Self.accent(hour: Calendar.current.component(.hour, from: Date()))
 
-        // 曇りの向こうの景色
-        if let frosted {
-            UIImage(cgImage: frosted).draw(in: rect)
-        } else {
-            Self.drawSky(in: ctx, rect: rect, bright: false)
-        }
-        // 曇り：白いもや（下ほど少し厚い）
-        let fog = [UIColor(white: 1, alpha: 0.26).cgColor, UIColor(white: 1, alpha: 0.38).cgColor] as CFArray
-        if let g = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: fog, locations: [0, 1]) {
-            ctx.drawLinearGradient(g, start: .zero, end: CGPoint(x: 0, y: size.height), options: [])
-        }
-
-        // 指で拭いた時刻：字の形の中だけ、くっきりした景色が見える
-        let font = Self.clockFont(size: 150)
-        var path = Self.glyphPath(text, font: font)
-        let box = path.boundingBoxOfPath
-        if box.width > 0 {
-            let scale = min(1, (size.width * 0.86) / box.width, (size.height * 0.62) / box.height)
-            var t = CGAffineTransform(translationX: size.width / 2, y: size.height / 2)
-                .scaledBy(x: scale, y: -scale)
-                .translatedBy(x: -box.midX, y: -box.midY)
-            path = path.copy(using: &t) ?? path
-            ctx.saveGState()
-            ctx.addPath(path)
-            ctx.clip()
-            if let sharp {
-                UIImage(cgImage: sharp).draw(in: rect)
-            } else {
-                Self.drawSky(in: ctx, rect: rect, bright: true)
-            }
-            ctx.restoreGState()
-            // 拭いた跡の縁に残る、薄い水の光
-            ctx.addPath(path)
-            ctx.setStrokeColor(UIColor(white: 1, alpha: 0.32).cgColor)
-            ctx.setLineWidth(2)
-            ctx.strokePath()
-        }
+        // 前のパネルを全面に、その上へ新しいパネルを左から差し込む（Web と同じ、最初速く最後ゆっくり）
+        let e = 1 - pow(1 - p, 3)
+        drawPanel(text: prev, inv: !inv, acc: acc, in: ctx, rect: rect, clip: rect)
+        let cw = (size.width * CGFloat(e)).rounded()
+        if cw > 0 { drawPanel(text: text, inv: inv, acc: acc, in: ctx, rect: rect, clip: CGRect(x: 0, y: 0, width: cw, height: size.height)) }
         return pb
     }
 
-    /// 時刻の字（太い丸ゴシック、数字は等幅）
+    /// パネル1枚：色地に白い字（inv なら白地に色の字）
+    private func drawPanel(text: String, inv: Bool, acc: UIColor, in ctx: CGContext, rect: CGRect, clip: CGRect) {
+        ctx.saveGState()
+        ctx.clip(to: clip)
+        ctx.setFillColor((inv ? UIColor.white : acc).cgColor)
+        ctx.fill(rect)
+        let font = Self.clockFont(size: 150)
+        let attr = NSAttributedString(string: text, attributes: [.font: font, .kern: 150 * 0.05, .foregroundColor: inv ? acc : UIColor.white])
+        let natural = attr.size()
+        let scale = min((rect.width * 0.84) / max(natural.width, 1), (rect.height * 0.5) / max(natural.height, 1))
+        ctx.translateBy(x: rect.midX, y: rect.midY)
+        ctx.scaleBy(x: scale, y: scale)
+        attr.draw(at: CGPoint(x: -natural.width / 2, y: -natural.height / 2))
+        ctx.restoreGState()
+    }
+
+    /// Web と同じ時間帯の色（ar-clock の ACC。0〜23時）
+    private static let accents: [UInt32] = [0x2a1fb0, 0x2a1fb0, 0x2a1fb0, 0x2a1fb0, 0x0b7fd0, 0x0b7fd0, 0x00a3a0, 0x00a95f, 0x00a95f, 0x8fb400, 0x8fb400, 0xe0a800,
+                                            0xe0a800, 0xf28c00, 0xf28c00, 0xee5a00, 0xe60012, 0xe60012, 0xe4007f, 0xe4007f, 0x8a2be2, 0x8a2be2, 0x4b2bd0, 0x4b2bd0]
+    private static func accent(hour: Int) -> UIColor {
+        let v = accents[max(0, min(23, hour))]
+        return UIColor(red: CGFloat((v >> 16) & 255) / 255, green: CGFloat((v >> 8) & 255) / 255, blue: CGFloat(v & 255) / 255, alpha: 1)
+    }
+
+    /// 時刻の字（Web のパネルの Archivo 800 に近い、太いゴシック。数字は等幅）
     private static func clockFont(size: CGFloat) -> UIFont {
-        let base = UIFont.monospacedDigitSystemFont(ofSize: size, weight: .black)
-        if let rounded = base.fontDescriptor.withDesign(.rounded) {
-            return UIFont(descriptor: rounded, size: size)
-        }
-        return base
-    }
-
-    /// 文字列を字の輪郭（パス）にする。Core Text の向き（上が +y）のまま返す
-    private static func glyphPath(_ text: String, font: UIFont) -> CGPath {
-        let line = CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: [.font: font]))
-        let path = CGMutablePath()
-        guard let runs = CTLineGetGlyphRuns(line) as? [CTRun] else { return path }
-        for run in runs {
-            let attributes = CTRunGetAttributes(run) as NSDictionary
-            guard let value = attributes[kCTFontAttributeName] else { continue }
-            let runFont = value as! CTFont
-            let count = CTRunGetGlyphCount(run)
-            var glyphs = [CGGlyph](repeating: 0, count: count)
-            var positions = [CGPoint](repeating: .zero, count: count)
-            CTRunGetGlyphs(run, CFRange(location: 0, length: 0), &glyphs)
-            CTRunGetPositions(run, CFRange(location: 0, length: 0), &positions)
-            for i in 0..<count {
-                if let glyph = CTFontCreatePathForGlyph(runFont, glyphs[i], nil) {
-                    path.addPath(glyph, transform: CGAffineTransform(translationX: positions[i].x, y: positions[i].y))
-                }
-            }
-        }
-        return path
-    }
-
-    /// まだ Web の画面を撮れていないときの景色（時間帯の空の色）
-    private static func drawSky(in ctx: CGContext, rect: CGRect, bright: Bool) {
-        let hour = Calendar.current.component(.hour, from: Date())
-        let pair = SkyPalette.colors(hour: hour)
-        let k: CGFloat = bright ? 1 : 0.7
-        let colors = pair.map { UIColor(red: $0.r * k, green: $0.g * k, blue: $0.b * k, alpha: 1).cgColor } as CFArray
-        if let g = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0, 1]) {
-            ctx.drawLinearGradient(g, start: .zero, end: CGPoint(x: rect.width, y: rect.height), options: [])
-        }
-    }
-
-    private static func aspectFill(_ image: CGSize, in box: CGSize) -> CGRect {
-        let s = max(box.width / max(image.width, 1), box.height / max(image.height, 1))
-        let w = image.width * s, h = image.height * s
-        return CGRect(x: (box.width - w) / 2, y: (box.height - h) / 2, width: w, height: h)
+        UIFont.monospacedDigitSystemFont(ofSize: size, weight: .heavy)
     }
 
     private static func sampleBuffer(from pixelBuffer: CVPixelBuffer) -> CMSampleBuffer? {
