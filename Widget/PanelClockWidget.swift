@@ -70,7 +70,7 @@ private struct ModernClockView: View {
     var body: some View {
         let s = PanelFace.scheme(entry.date)
         PanelFace(date: entry.date, framed: !showsBackground)
-            .containerBackground(for: .widget) { s.bg }
+            .containerBackground(for: .widget) { s.bg }   // 色合い・クリアのときは、システムがこの背景を外してくれる
     }
 }
 
@@ -80,6 +80,9 @@ struct PanelFace: View {
     /// 背景を外された場所（スタンバイ）では、自分で角丸のパネルを描く
     let framed: Bool
     @Environment(\.widgetFamily) private var family
+    /// ホーム画面の「色合い（ティント）」「クリア」では、システムが単色に塗り直す。
+    /// そのとき自分で塗った板は字と同じ色になって何も見えなくなるので、板は描かず字だけにする
+    @Environment(\.widgetRenderingMode) private var renderingMode
 
     /// 1分ごとに 色地に白い字 ⇄ 白地に色の字
     static func scheme(_ date: Date) -> (bg: Color, fg: Color) {
@@ -93,9 +96,9 @@ struct PanelFace: View {
 
     var body: some View {
         GeometryReader { geo in
-            let size = geo.size, s = Self.scheme(date)
+            let size = geo.size, full = renderingMode == .fullColor, s = Self.scheme(date)
             ZStack {
-                s.bg
+                if full { s.bg }
                 VStack(spacing: size.height * 0.05) {
                     Text(Self.timeFormat.string(from: date))
                         .font(PanelStyle.font(size: min(size.height * 0.42, size.width * 0.27)))
@@ -109,7 +112,8 @@ struct PanelFace: View {
                             .opacity(0.85)
                     }
                 }
-                .foregroundStyle(s.fg)
+                .foregroundStyle(full ? s.fg : Color.white)
+                .widgetAccentable()
                 .padding(.horizontal, size.width * 0.06)
             }
             .frame(width: size.width, height: size.height)
