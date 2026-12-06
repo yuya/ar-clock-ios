@@ -49,18 +49,18 @@ jobs:
           xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
           xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/ARClock.app
           mkdir -p shots
-          xcrun simctl launch "$UDID" im.yuya.ar-clock
+          xcrun simctl launch "$UDID" im.yuya.arclock
           sleep 10; xcrun simctl io "$UDID" screenshot shots/01-start.png
-          xcrun simctl terminate "$UDID" im.yuya.ar-clock
-          xcrun simctl launch "$UDID" im.yuya.ar-clock -autostart
+          xcrun simctl terminate "$UDID" im.yuya.arclock
+          xcrun simctl launch "$UDID" im.yuya.arclock -autostart
           sleep 9; xcrun simctl io "$UDID" screenshot shots/02-running-a.png
           sleep 4; xcrun simctl io "$UDID" screenshot shots/03-running-b.png
           sleep 4; xcrun simctl io "$UDID" screenshot shots/04-running-c.png
-          xcrun simctl terminate "$UDID" im.yuya.ar-clock
-          xcrun simctl launch "$UDID" im.yuya.ar-clock -autostart -openSettings
+          xcrun simctl terminate "$UDID" im.yuya.arclock
+          xcrun simctl launch "$UDID" im.yuya.arclock -autostart -openSettings
           sleep 13; xcrun simctl io "$UDID" screenshot shots/05-settings.png
-          xcrun simctl terminate "$UDID" im.yuya.ar-clock
-          xcrun simctl launch "$UDID" im.yuya.ar-clock -autostart -previewFog
+          xcrun simctl terminate "$UDID" im.yuya.arclock
+          xcrun simctl launch "$UDID" im.yuya.arclock -autostart -previewFog
           sleep 9; xcrun simctl io "$UDID" screenshot shots/06-alarm-fog.png
           for f in shots/*.png; do sips -Z 1000 "$f" >/dev/null; done
       - uses: actions/upload-artifact@v4
