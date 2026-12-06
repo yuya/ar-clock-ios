@@ -59,7 +59,10 @@ final class LocationBridge: NSObject, WKScriptMessageHandler, CLLocationManagerD
 
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         guard let c = locations.last?.coordinate else { return }
-        flush("true, \(c.latitude), \(c.longitude)")
+        // 都道府県（海外では国）がわかれば足りるので、Web に渡す前に小数第2位（約1km）に丸める。
+        // Web から外の地名検索サービスへ送られるのは、この丸めた座標だけになる（App Store では「おおよその位置」）
+        let lat = (c.latitude * 100).rounded() / 100, lon = (c.longitude * 100).rounded() / 100
+        flush("true, \(lat), \(lon)")
     }
 
     func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
