@@ -17,7 +17,7 @@ done
 echo "▶ ar-clock-ios を最新にする"
 git pull --ff-only
 
-echo "▶ Web を取り込む（ar-clock@$REF）"
+echo "▶ Web を取り込む（ar-clock@${REF}）"
 scripts/sync-web.sh "$REF"
 
 echo "▶ Xcode プロジェクトを作る"
