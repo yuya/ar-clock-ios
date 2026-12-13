@@ -20,3 +20,4 @@ echo "$VER" > Web/VERSION
 python3 scripts/patch-web.py Web/index.html   # アプリだけで使う差し込み口（傾きで雫の向きを変える）を足す
 rm -rf .web-src
 echo "Web/ <- ar-clock@$VER"; ls -la Web
+python3 scripts/bundle-fonts.py Web   # 書体をネットから読まず、Fonts/ の同梱分を使う（ライセンス文も Web/fonts/licenses に入る）

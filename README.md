@@ -11,6 +11,7 @@ ar-clock（Web・元のコード）
 ar-clock-ios
    ├─ Web/        取り込んだ Web 一式（コミットしない）
    ├─ App/        ネイティブの殻（Swift）
+   ├─ Fonts/      アプリに同梱する書体とライセンス文（取り込み時に Web/fonts へ写し、Google Fonts の読み込みと差し替える）
    ├─ project.yml Xcode プロジェクトの定義（XcodeGen で毎回生成）
    └─ .github/workflows/build.yml  取り込み → 生成 → ビルド
 ```
