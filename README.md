@@ -11,7 +11,7 @@ ar-clock（Web・元のコード）
 ar-clock-ios
    ├─ Web/        取り込んだ Web 一式（コミットしない）
    ├─ App/        ネイティブの殻（Swift）
-   ├─ Fonts/      アプリに同梱する書体とライセンス文（使う字・使う文字の組だけに絞って約0.8MB。取り込み時に Web/fonts へ写し、Google Fonts の読み込みと差し替える。Web に新しい日本語の字が増えたら取り込みが止まるので `python3 scripts/update-fonts.py --reuse` で絞り直す）
+   ├─ Fonts/      アプリに同梱する書体とライセンス文（使う字・使う文字の組だけに絞って約0.8MB。取り込み時に Web/fonts へ写し、Google Fonts の読み込みと差し替える。Web に新しい日本語の字が増えたら取り込みのときに警告が出るので `python3 scripts/update-fonts.py` で作り直す）
    ├─ project.yml Xcode プロジェクトの定義（XcodeGen で毎回生成）
    └─ .github/workflows/build.yml  取り込み → 生成 → ビルド
 ```

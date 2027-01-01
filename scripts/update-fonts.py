@@ -10,11 +10,11 @@
   ラテン拡張（アクセント付きの字）は、場所ラベルに使う Urbanist だけ残す。
 ・LINE Seed JP … 全部の字を入れると 3 ウェイトで約4.5MB になるので、アプリで出す字だけに絞る：
   英数字・記号・ひらがな・カタカナ・全角記号と、Web/index.html に書かれている漢字などの字（CHARS に書き出す）。
-  Web 側で新しい字が増えたら、scripts/bundle-fonts.py が取り込みのときに気づいて止める → これを動かし直す。
+  Web 側で新しい字が増えたら、scripts/bundle-fonts.py が取り込みのときに知らせる → これを（--reuse なしで）動かし直す。
   場所ラベルに利用者が入れた、ここにない字は、端末の書体で表示される。
 ・IBM Plex Sans JP は Web 側で日本語書体が LINE Seed JP に固定されて使われていないので入れない。
 
-  python3 scripts/update-fonts.py --reuse   # ネットから取らず、今の Fonts/ を元に作り直す（字を絞り直すだけのとき）
+  python3 scripts/update-fonts.py --reuse   # ネットから取らず、今の Fonts/ を元に作り直す（字を減らすだけのとき。今ない字は足せない）
 """
 import argparse, io, os, re, shutil, sys, urllib.request
 

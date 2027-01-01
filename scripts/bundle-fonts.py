@@ -49,15 +49,18 @@ for spec in parse_qs(urlparse(url).query).get('family', []):
     if not weights <= have.get(fam, set()):
         fail(f'{fam} {sorted(weights - have.get(fam, set()))} が Fonts/ にない。scripts/update-fonts.py で作り直す')
 
-# 日本語書体は、アプリで出す字だけに絞ってある。Web に新しい字が増えていたら止める
+# 日本語書体は、アプリで出す字だけに絞ってある。Web に新しい字が増えていたら知らせる
+# （その字だけ端末の書体で出るので、取り込みは止めない。コメントの中の字は画面に出ないので数えない）
 chars_path = os.path.join(SRC, 'LINESeedJP-chars.txt')
 if os.path.isfile(chars_path):
     have_ch = set(open(chars_path, encoding='utf-8').read())
-    need = {ch for ch in html if ord(ch) > 0x7E and not 0xD800 <= ord(ch) <= 0xDFFF}
+    shown = re.sub(r'<!--.*?-->|/\*.*?\*/', '', html, flags=re.S)
+    shown = re.sub(r'(^|\s)//.*$', '', shown, flags=re.M)
+    need = {ch for ch in shown if ord(ch) > 0x7E and not 0xD800 <= ord(ch) <= 0xDFFF}
     miss = sorted(need - have_ch)
     if miss:
-        fail(f'日本語書体にない字が Web に増えた（{"".join(miss[:20])}…{len(miss)}字）。'
-             'python3 scripts/update-fonts.py --reuse で字を絞り直してから取り込み直す')
+        print(f'::warning title=bundle-fonts::日本語書体にない字が Web に増えた（{"".join(miss[:20])}／{len(miss)}字）。'
+              'その字は端末の書体で出る。そろえるには python3 scripts/update-fonts.py で書体を作り直す')
 
 html = html[:link.start()] + '<link rel="stylesheet" href="fonts/fonts.css">\n' + html[link.end():]
 if re.search(r'fonts\.(googleapis|gstatic)\.com', html):
