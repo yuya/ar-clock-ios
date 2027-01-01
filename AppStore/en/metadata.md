@@ -1,7 +1,7 @@
 # App Store listing (English)
 
 ## Name (30 chars)
-AR CLOCK
+AR CLOCK - Camera Clock
 
 ## Subtitle (30 chars)
 Time, layered on the view
