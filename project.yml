@@ -10,7 +10,7 @@ settings:
     MARKETING_VERSION: "0.1.0"       # アプリとウィジェットで同じ版にそろえる（ずれると審査に出せない）
     CURRENT_PROJECT_VERSION: "1"
     SWIFT_VERSION: "5.9"
-    DEVELOPMENT_TEAM: LT8Z29NSK3      # 署名のチーム（Xcode で毎回選ばなくていいように）
+    DEVELOPMENT_TEAM: ZZPUGZFGXJ      # 署名のチーム（Xcode で毎回選ばなくていいように）
     CODE_SIGN_STYLE: Automatic
     # Xcode がすすめる設定（生成のたびに消えないよう、ここで有効にしておく）
     ENABLE_USER_SCRIPT_SANDBOXING: YES
